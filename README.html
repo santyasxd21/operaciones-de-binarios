@@ -1,0 +1,1227 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Operaciones de Binarios — Final</title>
+
+  <script src="https://cdn.jsdelivr.net/npm/mathjs@11.8.0/lib/browser/math.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.2/gsap.min.js"></script>
+
+  <style>
+    :root{
+      --bg:#06070b; --panel:#0f1221; --card:#131423; --accent:#7dd3fc; --muted:#9aa3b2;
+      --glass: rgba(255,255,255,0.03); --shadow: 0 14px 50px rgba(2,6,23,0.6); --radius:14px;
+      --text:#e6eef8; --text-muted:#9aa3b2;
+    }
+
+    :root[data-theme='light']{
+      --bg:#f4f7fb; --panel:#ffffff; --card:#ffffff; --accent:#2b6cb0; --muted:#475569;
+      --glass: rgba(0,0,0,0.03); --shadow: 0 10px 30px rgba(18,24,33,0.06); --text:#0f172a; --text-muted:#556070;
+    }
+
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{
+      margin:0; font-family:Inter, system-ui, -apple-system, 'Segoe UI', Roboto, Arial;
+      background: radial-gradient(900px 300px at 10% 10%, rgba(45,55,72,0.12), transparent 12%), linear-gradient(180deg,var(--bg), #05060a);
+      color:var(--text); padding:20px;
+    }
+
+    .container{max-width:1150px;margin:0 auto}
+    header{display:flex;align-items:center;gap:18px;margin-bottom:14px}
+    .brand{width:60px;height:60px;border-radius:12px;background:linear-gradient(135deg,var(--accent),#5fbffb);display:flex;align-items:center;justify-content:center;color:#041124;font-weight:800;font-size:18px;box-shadow:var(--shadow)}
+    h1{font-size:24px;margin:0}
+    p.lead{margin:6px 0 0;color:var(--text-muted);max-width:75%}
+
+    .controls{margin-left:auto;display:flex;gap:8px;align-items:center}
+    .toggle{display:flex;align-items:center;gap:8px}
+    .switch{width:46px;height:26px;background:rgba(255,255,255,0.06);border-radius:999px;padding:3px;cursor:pointer;display:flex;align-items:center}
+    .knob{width:20px;height:20px;background:var(--panel);border-radius:50%;box-shadow:0 3px 8px rgba(0,0,0,0.3);transition:transform .25s}
+    .knob.light{transform:translateX(20px)}
+
+    .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px;margin-top:16px}
+    .card{background:linear-gradient(180deg, rgba(0, 247, 255, 0.85), rgba(12, 128, 196, 0.01));border-radius:12px;padding:16px;box-shadow:var(--shadow);cursor:pointer;position:relative;overflow:hidden;transition:transform .35s}
+    .card:hover{transform:translateY(-8px)}
+    .card h3{margin:0 0 6px}
+    .card p{margin:0;color:var(--text-muted);font-size:13px}
+    .card img {
+      position: relative;
+      display: block;
+      margin-top: 10px;
+      height: 100px;
+      object-fit: cover;
+      border-radius: 8px;
+      margin: 10px auto 0 auto;
+    }
+
+    .panel{display:none;background:var(--panel);padding:18px;border-radius:12px;box-shadow:var(--shadow);border:1px solid rgba(255,255,255,0.02)}
+    .panel.active{display:block;animation:panelIn .36s ease}
+    @keyframes panelIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+
+    .row{display:flex;gap:8px}
+    .subgrid{display:flex;gap:12px;flex-wrap:wrap;margin-top:12px}
+    .subbox{flex:1 1 300px;background:var(--card);padding:12px;border-radius:10px;border:1px solid rgba(255,255,255,0.02)}
+
+    label{display:block;font-weight:700;margin-bottom:8px;color:var(--text)}
+    input[type=text], input[type=number], select{
+      width:100%;padding:10px;border-radius:8px;border:1px solid rgba(255,255,255,0.04);
+      background:transparent;color:var(--text)
+    }
+    button{padding:10px 12px;border-radius:8px;border:none;cursor:pointer;font-weight:700}
+    .btn-primary{background:var(--accent);color:#041124}
+    .btn-ghost{background:transparent;border:1px solid rgba(255,255,255,0.04);color:var(--text)}
+
+    .result{margin-top:10px;padding:10px;border-radius:8px;background:linear-gradient(180deg,rgba(255,255,255,0.01),transparent);border:1px dashed rgba(255,255,255,0.02)}
+    .steps{font-family:ui-monospace, SFMono-Regular, Menlo, Monaco, monospace;background:rgba(255,255,255,0.02);padding:10px;border-radius:8px;margin-top:10px;border:1px solid rgba(255,255,255,0.02);white-space:pre-wrap;color:var(--text)}
+
+    .practice{margin-top:14px}
+    .small{font-size:13px;color:var(--text-muted)}
+
+    @media (max-width:860px){
+      .row{flex-direction:column}
+      .subgrid{flex-direction:column}
+      .card img{width:90px;height:70px}
+    }
+
+    input:focus{outline:2px solid rgba(125,211,252,0.08)}
+    #binaryRain {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  z-index: -1;   /* 🔥 Esto lo manda al fondo */
+  pointer-events: none; /* No bloquea clics */
+}
+
+  </style>
+</head>
+<body>
+
+<canvas id="binaryRain"></canvas>
+
+<div class="container" id="appRoot" data-theme="dark">
+
+  <div class="container" id="appRoot" data-theme="dark">
+    <header>
+      <div class="brand">BIN</div>
+      <div>
+        <h1>Operaciones de Binarios — Final</h1>
+        <p class="lead">Calculadoras y conversores con pasos explicativos y sincronización en tiempo real entre decimal y binario. Selecciona una caja para comenzar.</p>
+      </div>
+
+      <div class="controls">
+        <div class="toggle" title="Cambiar tema">
+          <div id="themeSwitch" class="switch" aria-label="Cambiar tema">
+            <div id="knob" class="knob"></div>
+          </div>
+          <div class="small" id="themeLabel">Oscuro</div>
+        </div>
+        <button class="btn-ghost" id="tutorialBtn">Tutorial</button>
+      </div>
+    </header>
+
+    <main>
+      <section id="home" class="grid">
+        <article class="card" data-panel="p-dec2bin">
+          <h3>1 : De número natural a binario</h3>
+          <p>Introduce un número decimal y verás la conversión con división sucesiva y pasos.</p>
+          <img src="" alt="">
+        </article>
+
+        <article class="card" data-panel="p-bin2dec">
+          <h3>2 : De binario a natural</h3>
+          <p>Introduce una cadena binaria y verás la suma de potencias (2^n).</p>
+          <img src="" alt="">
+        </article>
+
+        <article class="card" data-panel="p-add">
+          <h3>3 : Suma de binarios</h3>
+          <p>Modo natural ↔ binario sincronizados, con simulador de llevadas.</p>
+          <img src="suma.png" alt="suma">
+        </article>
+
+        <article class="card" data-panel="p-sub">
+          <h3>4 : Resta de binarios</h3>
+          <p>Modo natural ↔ binario sincronizados, con simulador de préstamos.</p>
+          <img src="resta.png" alt="resta">
+        </article>
+
+        <article class="card" data-panel="p-mul">
+          <h3>5 : Multiplicación de binarios</h3>
+          <p>Multiplicación con parciales y result. sincronizados.</p>
+          <img src="miltiplicacion.png" alt="multiplicacion">
+        </article>
+
+        <article class="card" data-panel="p-div">
+          <h3>6 : División de binarios</h3>
+          <p>División con cociente y resto en ambas bases.</p>
+          <img src="division.png" alt="division">
+        </article>
+
+        <article class="card" data-panel="p-practice">
+          <h3>Práctica rápida</h3>
+          <p>Preguntas aleatorias para practicar conversiones y operaciones.</p>
+          <img src="" alt="">
+        </article>
+      </section>
+
+      <!-- Decimal -> Binario Panel -->
+      <section id="p-dec2bin" class="panel">
+        <div class="row" style="justify-content:space-between;align-items:center">
+          <div style="display:flex;gap:8px;align-items:center">
+            <button class="btn-ghost" onclick="goHome()">← Inicio</button>
+            <button class="help" onclick="toggleHelp('help-dec')">ℹ️</button>
+            <div id="help-dec" style="display:none" class="small">Divide el número entre 2, registra el resto (0/1). Repite hasta 0. Lee restos de abajo hacia arriba.</div>
+          </div>
+        </div>
+
+        <h2>De número natural a binario</h2>
+        <p class="small">Escribe un número y verás el proceso (división sucesiva) y el resultado binario.</p>
+
+        <div class="subbox" style="margin-top:10px">
+          <label>Decimal</label>
+          <input id="decVal" type="number" min="0" placeholder="Ej: 42">
+          <div class="row" style="margin-top:8px">
+            <button class="btn-primary" onclick="convertDecSteps()">Convertir / Mostrar pasos</button>
+            <button class="btn-ghost" onclick="document.getElementById('decVal').value=''; clearDecPanel()">Limpiar</button>
+          </div>
+
+          <div id="decResult" class="result"></div>
+          <div id="decSteps" class="steps"></div>
+        </div>
+
+        <!-- Ejercicios Aleatorios (10) para Decimal -> Binario -->
+        <div class="subbox" style="margin-top:16px">
+          <h3>Ejercicios (10)</h3>
+          <p class="small">Convierte cada número decimal a binario. Cuando termines, presiona "Terminar ejercicios".</p>
+          <div id="decExercisesList" class="small" style="margin-top:8px"></div>
+          <div style="margin-top:8px">
+            <button class="btn-primary" onclick="checkDecExercises()">Terminar ejercicios</button>
+            <button class="btn-ghost" onclick="generateDecExercises()">Regenerar ejercicios</button>
+          </div>
+          <div id="decExercisesFeedback" class="result" style="display:none;margin-top:8px"></div>
+        </div>
+      </section>
+
+      <!-- Binario -> Decimal Panel -->
+      <section id="p-bin2dec" class="panel">
+        <div class="row" style="justify-content:space-between;align-items:center">
+          <div style="display:flex;gap:8px;align-items:center">
+            <button class="btn-ghost" onclick="goHome()">← Inicio</button>
+            <button class="help" onclick="toggleHelp('help-bin')">ℹ️</button>
+            <div id="help-bin" style="display:none" class="small">El bit de la derecha es 2^0, el siguiente 2^1 ... Multiplica cada bit por 2^pos y suma.</div>
+          </div>
+        </div>
+
+        <h2>De binario a natural</h2>
+        <p class="small">Escribe una cadena binaria y verás la suma de potencias y el resultado decimal.</p>
+
+        <div class="subbox" style="margin-top:10px">
+          <label>Binario</label>
+          <input id="binVal" type="text" placeholder="Ej: 1010">
+          <div class="row" style="margin-top:8px">
+            <button class="btn-primary" onclick="convertBinSteps()">Convertir / Mostrar pasos</button>
+            <button class="btn-ghost" onclick="document.getElementById('binVal').value=''; clearBinPanel()">Limpiar</button>
+          </div>
+
+          <div id="binResult" class="result"></div>
+          <div id="binSteps" class="steps"></div>
+        </div>
+
+        <!-- Ejercicios Aleatorios (10) para Binario -> Decimal -->
+        <div class="subbox" style="margin-top:16px">
+          <h3>Ejercicios (10)</h3>
+          <p class="small">Convierte cada número binario a decimal. Cuando termines, presiona "Terminar ejercicios".</p>
+          <div id="binExercisesList" class="small" style="margin-top:8px"></div>
+          <div style="margin-top:8px">
+            <button class="btn-primary" onclick="checkBinExercises()">Terminar ejercicios</button>
+            <button class="btn-ghost" onclick="generateBinExercises()">Regenerar ejercicios</button>
+          </div>
+          <div id="binExercisesFeedback" class="result" style="display:none;margin-top:8px"></div>
+        </div>
+      </section>
+     <!-- Suma Panel -->
+      <section id="p-add" class="panel">
+        <div class="row" style="justify-content:space-between;align-items:center">
+          <div style="display:flex;gap:8px;align-items:center">
+            <button class="btn-ghost" onclick="goHome()">← Inicio</button>
+            <button class="help" onclick="toggleHelp('help-add')">ℹ️</button>
+            <div id="help-add" style="display:none" class="small">Suma binaria bit a bit con llevadas. 1+1 = 0 (llevada 1).</div>
+          </div>
+        </div>
+
+        <h2>Suma de binarios</h2>
+        <p class="small">Escribe en modo natural (decimal) o binario. Ambos se sincronizan y el resultado se muestra en decimal y binario.</p>
+
+        <div class="subgrid">
+          <div class="subbox">
+            <label>Natural</label>
+            <input id="add_n_a" type="number" placeholder="A (ej: 2)">
+            <input id="add_n_b" type="number" placeholder="B (ej: 8)">
+            <div class="row" style="margin-top:8px">
+              <button class="btn-primary" onclick="fillExample('add','nat')">Ejemplo</button>
+              <button class="btn-ghost" onclick="clearAddPanel()">Limpiar</button>
+            </div>
+            <div id="add_n_result" class="result"></div>
+          </div>
+
+          <div class="subbox">
+            <label>Binario</label>
+            <input id="add_b_a" type="text" placeholder="A (ej: 10)">
+            <input id="add_b_b" type="text" placeholder="B (ej: 1000)">
+            <div class="row" style="margin-top:8px">
+              <button class="btn-primary" onclick="fillExample('add','bin')">Ejemplo</button>
+              <button class="btn-ghost" onclick="clearAddPanel()">Limpiar</button>
+            </div>
+            <div id="add_b_result" class="result"></div>
+          </div>
+        </div>
+
+        <!-- Ejercicios Aleatorios (10) para Suma -->
+        <div class="subbox" style="margin-top:16px">
+          <h3>Ejercicios (10)</h3>
+          <p class="small">Convierte la suma de los números a binario.</p>
+          <h3>Operaciones decimales (resultado en binario)</h3>
+<div id="addExercisesList"></div>
+
+          <div id="addExercisesList" class="small" style="margin-top:8px"></div>
+          <div style="margin-top:8px">
+
+<h3>Operaciones binarias (resultado en decimal)</h3>
+<div id="addExercisesList_bin"></div>
+
+<button onclick="checkAddExercises()">Terminar ejercicios</button>
+<button onclick="generateAddExercises()">Regenerar</button>
+
+          </div>
+          <div id="addExercisesFeedback" class="result" style="display:none;margin-top:8px"></div>
+        </div>
+      </section>
+
+      <!-- Resta Panel -->
+      <section id="p-sub" class="panel">
+        <div class="row" style="justify-content:space-between;align-items:center">
+          <div style="display:flex;gap:8px;align-items:center">
+            <button class="btn-ghost" onclick="goHome()">← Inicio</button>
+            <button class="help" onclick="toggleHelp('help-sub')">ℹ️</button>
+            <div id="help-sub" style="display:none" class="small">Resta binaria con préstamos.</div>
+          </div>
+        </div>
+
+        <h2>Resta de binarios</h2>
+        <p class="small">Modo natural ↔ binario sincronizados. Se muestran pasos con préstamos cuando aplican.</p>
+
+        <div class="subgrid">
+          <div class="subbox">
+            <label>Natural</label>
+            <input id="sub_n_a" type="number" placeholder="A">
+            <input id="sub_n_b" type="number" placeholder="B">
+            <div class="row" style="margin-top:8px">
+              <button class="btn-primary" onclick="fillExample('sub','nat')">Ejemplo</button>
+              <button class="btn-ghost" onclick="clearSubPanel()">Limpiar</button>
+            </div>
+            <div id="sub_n_result" class="result"></div>
+          </div>
+
+          <div class="subbox">
+            <label>Binario</label>
+            <input id="sub_b_a" type="text" placeholder="A">
+            <input id="sub_b_b" type="text" placeholder="B">
+            <div class="row" style="margin-top:8px">
+              <button class="btn-primary" onclick="fillExample('sub','bin')">Ejemplo</button>
+              <button class="btn-ghost" onclick="clearSubPanel()">Limpiar</button>
+            </div>
+            <div id="sub_b_result" class="result"></div>
+          </div>
+        </div>
+
+        <!-- Ejercicios Aleatorios (10) para Resta -->
+        <div class="subbox" style="margin-top:16px">
+          <h3>Ejercicios (10)</h3>
+          <p class="small">Convierte la resta de los números a binario.</p>
+              <h3>Operaciones decimales (resultado en binario)</h3>
+<div id="subExercisesList"></div>
+
+          <div id="subExercisesList" class="small" style="margin-top:8px"></div>
+          <div style="margin-top:8px">
+         
+<h3>Operaciones binarias (resultado en decimal)</h3>
+<div id="subExercisesList_bin"></div>
+
+<button onclick="checkSubExercises()">Terminar ejercicios</button>
+<button onclick="generateSubExercises()">Regenerar</button>
+
+          </div>
+          <div id="subExercisesFeedback" class="result" style="display:none;margin-top:8px"></div>
+        </div>
+      </section>
+  <!-- Multiplicación Panel -->
+      <section id="p-mul" class="panel">
+        <div class="row" style="justify-content:space-between;align-items:center">
+          <div style="display:flex;gap:8px;align-items:center">
+            <button class="btn-ghost" onclick="goHome()">← Inicio</button>
+            <button class="help" onclick="toggleHelp('help-mul')">ℹ️</button>
+            <div id="help-mul" style="display:none" class="small">Multiplica bit a bit generando parciales. Luego suma los parciales.</div>
+          </div>
+        </div>
+
+        <h2>Multiplicación de binarios</h2>
+        <p class="small">Introduce los números en decimal o binario. Ambos modos se sincronizan de manera automática.</p>
+
+        <div class="subgrid">
+          <div class="subbox">
+            <label>Natural</label>
+            <input id="mul_n_a" type="number" placeholder="A">
+            <input id="mul_n_b" type="number" placeholder="B">
+            <div class="row" style="margin-top:8px">
+              <button class="btn-primary" onclick="fillExample('mul', 'nat')">Ejemplo</button>
+              <button class="btn-ghost" onclick="clearMulPanel()">Limpiar</button>
+            </div>
+            <div id="mul_n_result" class="result"></div>
+          </div>
+
+          <div class="subbox">
+            <label>Binario</label>
+            <input id="mul_b_a" type="text" placeholder="A">
+            <input id="mul_b_b" type="text" placeholder="B">
+            <div class="row" style="margin-top:8px">
+              <button class="btn-primary" onclick="fillExample('mul', 'bin')">Ejemplo</button>
+              <button class="btn-ghost" onclick="clearMulPanel()">Limpiar</button>
+            </div>
+            <div id="mul_b_result" class="result"></div>
+          </div>
+        </div>
+
+        <!-- Ejercicios (10) Multiplicación -->
+        <div class="subbox" style="margin-top:16px">
+          <h3>Ejercicios (10)</h3>
+          <p class="small">Convierte la multiplicación de los números a binario.</p>
+          <h3>Operaciones decimales (resultado en binario)</h3>
+<div id="mulExercisesList"></div>
+          <div id="mulExercisesList" class="small" style="margin-top:8px"></div>
+          <div style="margin-top:8px">
+
+
+<h3>Operaciones binarias (resultado en decimal)</h3>
+<div id="mulExercisesList_bin"></div>
+
+<button onclick="checkMulExercises()">Terminar ejercicios</button>
+<button onclick="generateMulExercises()">Regenerar</button>
+
+          </div>
+          <div id="mulExercisesFeedback" class="result" style="display:none;margin-top:8px"></div>
+        </div>
+      </section>
+
+      <!-- División Panel -->
+      <section id="p-div" class="panel">
+        <div class="row" style="justify-content:space-between;align-items:center">
+          <div style="display:flex;gap:8px;align-items:center">
+            <button class="btn-ghost" onclick="goHome()">← Inicio</button>
+            <button class="help" onclick="toggleHelp('help-div')">ℹ️</button>
+            <div id="help-div" style="display:none" class="small">Divide en binario generando cociente y resto.</div>
+          </div>
+        </div>
+
+        <h2>División de binarios</h2>
+        <p class="small">Introduce los valores en decimal o binario. Ambos modos están vinculados automáticamente.</p>
+
+        <div class="subgrid">
+          <div class="subbox">
+            <label>Natural</label>
+            <input id="div_n_a" type="number" placeholder="A">
+            <input id="div_n_b" type="number" placeholder="B (no puede ser cero)">
+            <div class="row" style="margin-top:8px">
+              <button class="btn-primary" onclick="fillExample('div','nat')">Ejemplo</button>
+              <button class="btn-ghost" onclick="clearDivPanel()">Limpiar</button>
+            </div>
+            <div id="div_n_result" class="result"></div>
+          </div>
+
+          <div class="subbox">
+            <label>Binario</label>
+            <input id="div_b_a" type="text" placeholder="A">
+            <input id="div_b_b" type="text" placeholder="B">
+            <div class="row" style="margin-top:8px">
+              <button class="btn-primary" onclick="fillExample('div','bin')">Ejemplo</button>
+              <button class="btn-ghost" onclick="clearDivPanel()">Limpiar</button>
+            </div>
+            <div id="div_b_result" class="result"></div>
+          </div>
+        </div>
+
+        <!-- Ejercicios (10) División -->
+        <div class="subbox" style="margin-top:16px">
+          <h3>Ejercicios (10)</h3>
+          <p class="small">Convierte la división de los números a binario.</p>
+           <h3>Operaciones decimales (resultado en binario)</h3>
+<div id="divExercisesList"></div>
+          <div id="divExercisesList" class="small" style="margin-top:8px"></div>
+          <div style="margin-top:8px">
+
+<h3>Operaciones binarias (resultado en decimal)</h3>
+<div id="divExercisesList_bin"></div>
+
+<button onclick="checkDivExercises()">Terminar ejercicios</button>
+<button onclick="generateDivExercises()">Regenerar</button>
+
+          </div>
+          <div id="divExercisesFeedback" class="result" style="display:none;margin-top:8px"></div>
+        </div>
+
+      </section>
+
+      <!-- Práctica rápida -->
+      <section id="p-practice" class="panel">
+        <div class="row" style="justify-content:space-between;align-items:center">
+          <button class="btn-ghost" onclick="goHome()">← Inicio</button>
+        </div>
+
+        <h2>Práctica rápida</h2>
+        <p class="small">Obtén preguntas aleatorias sobre conversiones y operaciones básicas.</p>
+
+        <div class="subbox">
+          <label>Tipo de ejercicio</label>
+          <select id="practiceMode">
+            <option value="dec2bin">Decimal → Binario</option>
+            <option value="bin2dec">Binario → Decimal</option>
+            <option value="add">Suma</option>
+            <option value="sub">Resta</option>
+            <option value="mul">Multiplicación</option>
+            <option value="div">División</option>
+          </select>
+
+          <button class="btn-primary" style="margin-top:8px" onclick="generatePractice()">Generar</button>
+          <div id="practiceQuestion" class="result" style="margin-top:10px"></div>
+
+          <input id="practiceAnswer" type="text" placeholder="Respuesta" style="margin-top:10px">
+          <button class="btn-primary" style="margin-top:8px" onclick="checkPractice()">Comprobar</button>
+
+          <div id="practiceFeedback" class="result" style="display:none;margin-top:10px"></div>
+        </div>
+      </section>
+</div>
+</div>
+</div>
+  <script>
+       const canvas = document.getElementById('binaryRain');
+    const ctx = canvas.getContext('2d');
+
+    function resizeCanvas() {
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+    }
+    resizeCanvas();
+    window.addEventListener('resize', resizeCanvas);
+
+    const fontSize = 16;
+    const columns = Math.floor(window.innerWidth / fontSize);
+    const drops = Array(columns).fill(1);
+    const binary = ['0', '1'];
+
+    function draw() {
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.15)';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      ctx.fillStyle = '#00ffff';
+      ctx.font = fontSize + 'px monospace';
+      ctx.shadowBlur = 8;
+      ctx.shadowColor = '#00ffff';
+
+      for (let i = 0; i < drops.length; i++) {
+        const text = binary[Math.floor(Math.random() * binary.length)];
+        ctx.fillText(text, i * fontSize, drops[i] * fontSize);
+
+        if (drops[i] * fontSize > canvas.height && Math.random() > 0.975) {
+          drops[i] = 0;
+        }
+
+        drops[i] += Math.random() * 0.6 + 0.3;
+      }
+    }
+
+    setInterval(draw, 60);
+
+    /* ==== Tema Oscuro/Claro (Ejemplo funcional) ==== */
+    const themeSwitch = document.getElementById('themeSwitch');
+    const knob = document.getElementById('knob');
+    const themeLabel = document.getElementById('themeLabel');
+
+    themeSwitch.addEventListener('click', () => {
+      themeSwitch.classList.toggle('active');
+      if (themeSwitch.classList.contains('active')) {
+        themeLabel.textContent = 'Claro';
+        document.body.style.color = '#000';
+        document.querySelectorAll('.card').forEach(c => {
+          c.style.background = 'rgba(255,255,255,0.8)';
+          c.style.color = '#000';
+        });
+      } else {
+        themeLabel.textContent = 'Oscuro';
+        document.body.style.color = '#fff';
+        document.querySelectorAll('.card').forEach(c => {
+          c.style.background = 'rgba(0,0,0,0.6)';
+          c.style.color = '#fff';
+        });
+      }
+    });
+
+
+
+
+
+
+
+
+    const root = document.getElementById('appRoot');
+
+
+    function applyTheme(theme){
+      if(theme === 'light'){
+        root.setAttribute('data-theme','light');
+        knob.classList.add('light');
+        themeLabel.textContent = 'Claro';
+      } else {
+        root.setAttribute('data-theme','dark');
+        knob.classList.remove('light');
+        themeLabel.textContent = 'Oscuro';
+      }
+      localStorage.setItem('bin_theme', theme);
+    }
+
+    const savedTheme = localStorage.getItem('bin_theme') || 'dark';
+    applyTheme(savedTheme);
+
+    themeSwitch.addEventListener('click', ()=>{
+      const current = root.getAttribute('data-theme') === 'light' ? 'light' : 'dark';
+      applyTheme(current === 'light' ? 'dark' : 'light');
+ 
+      gsap.fromTo(knob, {scale:0.9},{scale:1, duration:0.12});
+    });
+
+    document.querySelectorAll('.card').forEach(c=>{
+      c.addEventListener('click', ()=>{
+        const panel = c.getAttribute('data-panel');
+        document.getElementById('home').style.display = 'none';
+        document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));
+        document.getElementById(panel).classList.add('active');
+        window.scrollTo({top:0, behavior:'smooth'});
+        gsap.fromTo('.panel.active',{opacity:0,y:10},{opacity:1,y:0,duration:0.4});
+      });
+    });
+
+    function goHome(){
+      document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));
+      document.getElementById('home').style.display = 'grid';
+      window.scrollTo({top:0, behavior:'smooth'});
+    }
+
+    function toggleHelp(id){
+      const el = document.getElementById(id);
+      el.style.display = (el.style.display === 'block') ? 'none' : 'block';
+    }
+
+    document.getElementById('tutorialBtn').addEventListener('click', ()=>{
+      const tText = `Breve tutorial:
+- Decimal ↔ Binario: división sucesiva (restos) y potencias de 2.
+- En operaciones, puedes escribir en decimal o binario; ambos campos se sincronizan en tiempo real.
+- Usa 'Ejemplo' para cargar valores de prueba.`;
+      alert(tText);
+    });
+
+    function copyToClipboard(txt){
+      if(!txt) return;
+      navigator.clipboard.writeText(txt).then(()=>{/*copiado*/});
+    }
+
+    function clearDecPanel(){
+      document.getElementById('decResult').innerHTML = '';
+      document.getElementById('decSteps').textContent = '';
+    }
+
+    function convertDecSteps(){
+      const v = document.getElementById('decVal').value.trim();
+      const res = document.getElementById('decResult');
+      const steps = document.getElementById('decSteps');
+      res.innerHTML = ''; steps.textContent = '';
+      if(v === '') { res.textContent = 'Ingresa un número.'; return; }
+      let n = Number(v);
+      if(!Number.isFinite(n) || n < 0){ res.textContent = 'Número inválido.'; return; }
+      n = Math.floor(n);
+      if(n === 0){
+        res.innerHTML = '<strong>Binario:</strong> 0';
+        steps.textContent = '0 -> 0';
+        return;
+      }
+      let temp = n;
+      const remainders = [];
+      while(temp > 0){
+        const q = Math.floor(temp / 2);
+        const r = temp % 2;
+        remainders.push(`${temp} ÷ 2 = ${q} (resto ${r})`);
+        temp = q;
+      }
+      const bin = n.toString(2);
+      res.innerHTML = `<strong>Binario:</strong> ${bin} <button class="btn-ghost" onclick="copyToClipboard('${bin}')">Copiar</button>`;
+      steps.textContent = remainders.reverse().join('\n');
+    }
+
+    function clearBinPanel(){
+      document.getElementById('binResult').innerHTML = '';
+      document.getElementById('binSteps').textContent = '';
+    }
+
+    function convertBinSteps(){
+      const b = document.getElementById('binVal').value.trim();
+      const res = document.getElementById('binResult');
+      const steps = document.getElementById('binSteps');
+      res.innerHTML = ''; steps.textContent = '';
+      if(!/^[01]+$/.test(b)){ res.textContent = 'Ingresa una cadena binaria válida (0/1).'; return; }
+      let total = 0; const parts = [];
+      for(let i=0;i<b.length;i++){
+        const bit = b[b.length - 1 - i];
+        if(bit === '1'){
+          const val = Math.pow(2,i);
+          parts.push(`1 × 2^${i} = ${val}`);
+          total += val;
+        }
+      }
+      res.innerHTML = `<strong>Decimal:</strong> ${total} <button class="btn-ghost" onclick="copyToClipboard('${total}')">Copiar</button>`;
+      steps.textContent = parts.join('\n') || '0';
+    }
+
+    function fillExample(op, mode){
+      const ex = {
+        add: {nat:[2,8], bin:['10','1000']},
+        sub: {nat:[10,3], bin:['1010','11']},
+        mul: {nat:[3,5], bin:['11','101']},
+        div: {nat:[10,2], bin:['1010','10']}
+      };
+      const e = ex[op][mode];
+      if(op==='add'){
+        if(mode==='nat'){ document.getElementById('add_n_a').value=e[0]; document.getElementById('add_n_b').value=e[1]; syncAddFromNat(); }
+        else { document.getElementById('add_b_a').value=e[0]; document.getElementById('add_b_b').value=e[1]; syncAddFromBin(); }
+      }
+      if(op==='sub'){
+        if(mode==='nat'){ document.getElementById('sub_n_a').value=e[0]; document.getElementById('sub_n_b').value=e[1]; syncSubFromNat(); }
+        else { document.getElementById('sub_b_a').value=e[0]; document.getElementById('sub_b_b').value=e[1]; syncSubFromBin(); }
+      }
+      if(op==='mul'){
+        if(mode==='nat'){ document.getElementById('mul_n_a').value=e[0]; document.getElementById('mul_n_b').value=e[1]; syncMulFromNat(); }
+        else { document.getElementById('mul_b_a').value=e[0]; document.getElementById('mul_b_b').value=e[1]; syncMulFromBin(); }
+      }
+      if(op==='div'){
+        if(mode==='nat'){ document.getElementById('div_n_a').value=e[0]; document.getElementById('div_n_b').value=e[1]; syncDivFromNat(); }
+        else { document.getElementById('div_b_a').value=e[0]; document.getElementById('div_b_b').value=e[1]; syncDivFromBin(); }
+      }
+    }
+
+    const add_n_a = document.getElementById('add_n_a'), add_n_b = document.getElementById('add_n_b');
+    const add_b_a = document.getElementById('add_b_a'), add_b_b = document.getElementById('add_b_b');
+    add_n_a.addEventListener('input', syncAddFromNat);
+    add_n_b.addEventListener('input', syncAddFromNat);
+    add_b_a.addEventListener('input', syncAddFromBin);
+    add_b_b.addEventListener('input', syncAddFromBin);
+
+    function clearAddPanel(){
+      add_n_a.value=''; add_n_b.value=''; add_b_a.value=''; add_b_b.value='';
+      document.getElementById('add_n_result').innerHTML=''; document.getElementById('add_b_result').innerHTML='';
+      document.getElementById('add_n_steps').textContent=''; document.getElementById('add_b_steps').textContent='';
+    }
+
+    function syncAddFromNat(){
+      const A = (add_n_a.value==='')? null : Number(add_n_a.value);
+      const B = (add_n_b.value==='')? null : Number(add_n_b.value);
+      if(A === null && B === null){ clearAddPanel(); return; }
+      if(A!==null && !Number.isFinite(A)){ document.getElementById('add_n_result').textContent='Número inválido'; return; }
+      if(B!==null && !Number.isFinite(B)){ document.getElementById('add_n_result').textContent='Número inválido'; return; }
+      const aBin = (A===null)? '' : Math.floor(A).toString(2);
+      const bBin = (B===null)? '' : Math.floor(B).toString(2);
+      add_b_a.value = aBin; add_b_b.value = bBin;
+      const aVal = A||0; const bVal = B||0;
+      const sum = aVal + bVal;
+      document.getElementById('add_n_result').innerHTML = `<strong>${aVal} + ${bVal} = ${sum}</strong> <button class="btn-ghost" onclick="copyToClipboard('${sum}')">Copiar</button><br>Binario: <strong>${sum.toString(2)}</strong> <button class="btn-ghost" onclick="copyToClipboard('${sum.toString(2)}')">Copiar</button>`;
+  
+      const s = simulateBinaryAddition((aBin||'0'), (bBin||'0'));
+      document.getElementById('add_n_steps').textContent = s.stepsText;
+      document.getElementById('add_b_result').innerHTML = '';
+    }
+
+    function syncAddFromBin(){
+      const a = add_b_a.value.trim(); const b = add_b_b.value.trim();
+      if(a === '' && b === ''){ clearAddPanel(); return; }
+      if(!/^[01]*$/.test(a) || !/^[01]*$/.test(b)){ document.getElementById('add_b_result').textContent='Binario inválido'; return; }
+      const A = (a==='')? 0 : parseInt(a,2);
+      const B = (b==='')? 0 : parseInt(b,2);
+      add_n_a.value = (a===''? '' : A);
+      add_n_b.value = (b===''? '' : B);
+      const sum = A + B;
+      document.getElementById('add_b_result').innerHTML = `<strong>${a||'0'} + ${b||'0'} = ${sum.toString(2)}</strong> <button class="btn-ghost" onclick="copyToClipboard('${sum.toString(2)}')">Copiar</button><br>Decimal: <strong>${sum}</strong> <button class="btn-ghost" onclick="copyToClipboard('${sum}')">Copiar</button>`;
+      const s = simulateBinaryAddition((a||'0'), (b||'0'));
+      document.getElementById('add_b_steps').textContent = s.stepsText;
+      document.getElementById('add_n_result').innerHTML = '';
+    }
+
+    function simulateBinaryAddition(aStr, bStr){
+    
+      const a = aStr.split('').reverse();
+      const b = bStr.split('').reverse();
+      const n = Math.max(a.length, b.length);
+      let carry = 0;
+      const res = [];
+      const carries = [];
+      const steps = [];
+      for(let i=0;i<n;i++){
+        const ai = Number(a[i] || 0);
+        const bi = Number(b[i] || 0);
+        const total = ai + bi + carry;
+        const bitRes = total % 2;
+        carry = Math.floor(total / 2);
+        res.unshift(bitRes);
+        carries.unshift(carry);
+        steps.push(`Pos ${i}: ${ai} + ${bi} + carry(prev) => total=${total} => bit=${bitRes} carry(next)=${carry}`);
+      }
+      if(carry) { res.unshift(carry); steps.push(`Carry final: ${carry}`); }
+      return { result: res.join(''), stepsText: steps.join('\\n') };
+    }
+
+    const sub_n_a = document.getElementById('sub_n_a'), sub_n_b = document.getElementById('sub_n_b');
+    const sub_b_a = document.getElementById('sub_b_a'), sub_b_b = document.getElementById('sub_b_b');
+    sub_n_a.addEventListener('input', syncSubFromNat);
+    sub_n_b.addEventListener('input', syncSubFromNat);
+    sub_b_a.addEventListener('input', syncSubFromBin);
+    sub_b_b.addEventListener('input', syncSubFromBin);
+
+    function clearSubPanel(){
+      sub_n_a.value=''; sub_n_b.value=''; sub_b_a.value=''; sub_b_b.value='';
+      document.getElementById('sub_n_result').innerHTML=''; document.getElementById('sub_b_result').innerHTML='';
+      document.getElementById('sub_n_steps').textContent=''; document.getElementById('sub_b_steps').textContent='';
+    }
+
+    function syncSubFromNat(){
+      const A = (sub_n_a.value==='')? null : Number(sub_n_a.value);
+      const B = (sub_n_b.value==='')? null : Number(sub_n_b.value);
+      if(A===null && B===null){ clearSubPanel(); return; }
+      if(A!==null && !Number.isFinite(A)){ document.getElementById('sub_n_result').textContent='Número inválido'; return; }
+      if(B!==null && !Number.isFinite(B)){ document.getElementById('sub_n_result').textContent='Número inválido'; return; }
+      const aBin = (A===null)? '' : Math.floor(A).toString(2);
+      const bBin = (B===null)? '' : Math.floor(B).toString(2);
+      sub_b_a.value = aBin; sub_b_b.value = bBin;
+      const aVal = A||0, bVal = B||0;
+      const diff = aVal - bVal;
+      document.getElementById('sub_n_result').innerHTML = `<strong>${aVal} - ${bVal} = ${diff}</strong> <button class="btn-ghost" onclick="copyToClipboard('${diff}')">Copiar</button><br>Binario: <strong>${diff>=0?diff.toString(2):('-'+Math.abs(diff).toString(2))}</strong>`;
+    
+      const s = simulateBinarySubtraction((aBin||'0'), (bBin||'0'));
+      document.getElementById('sub_n_steps').textContent = s.stepsText;
+      document.getElementById('sub_b_result').innerHTML = '';
+    }
+
+    function syncSubFromBin(){
+      const a = sub_b_a.value.trim(), b = sub_b_b.value.trim();
+      if(a==='' && b===''){ clearSubPanel(); return; }
+      if(!/^[01]*$/.test(a)||!/^[01]*$/.test(b)){ document.getElementById('sub_b_result').textContent='Binario inválido'; return; }
+      const A = (a===''?0:parseInt(a,2)), B = (b===''?0:parseInt(b,2));
+      sub_n_a.value = (a===''? '': A); sub_n_b.value = (b===''? '': B);
+      const diff = A - B;
+      document.getElementById('sub_b_result').innerHTML = `<strong>${a||'0'} - ${b||'0'} = ${(diff<0?'-':'')+Math.abs(diff).toString(2)}</strong> <button class="btn-ghost" onclick="copyToClipboard('${(diff<0?'-':'')+Math.abs(diff).toString(2)}')">Copiar</button><br>Decimal: <strong>${diff}</strong>`;
+      const s = simulateBinarySubtraction((a||'0'), (b||'0'));
+      document.getElementById('sub_b_steps').textContent = s.stepsText;
+      document.getElementById('sub_n_result').innerHTML = '';
+    }
+
+    function simulateBinarySubtraction(aStr, bStr){
+ 
+      const a = aStr.split('').reverse(), b = bStr.split('').reverse();
+      const n = Math.max(a.length, b.length);
+      const res = []; const steps = [];
+      let borrow = 0;
+      for(let i=0;i<n;i++){
+        let ai = Number(a[i] || 0);
+        let bi = Number(b[i] || 0);
+        let sub = ai - bi - borrow;
+        if(sub < 0){
+          sub += 2;
+          borrow = 1;
+          steps.push(`Pos ${i}: ${ai} - ${bi} - prevBorrow(1) => sub=${sub} (se pide prestado)`);
+        } else {
+          borrow = 0;
+          steps.push(`Pos ${i}: ${ai} - ${bi} - prevBorrow => sub=${sub}`);
+        }
+        res.unshift(sub);
+      }
+      return { result: res.join('').replace(/^0+(?!$)/,''), stepsText: steps.join('\\n') };
+    }
+
+    const mul_n_a = document.getElementById('mul_n_a'), mul_n_b = document.getElementById('mul_n_b');
+    const mul_b_a = document.getElementById('mul_b_a'), mul_b_b = document.getElementById('mul_b_b');
+    mul_n_a.addEventListener('input', syncMulFromNat);
+    mul_n_b.addEventListener('input', syncMulFromNat);
+    mul_b_a.addEventListener('input', syncMulFromBin);
+    mul_b_b.addEventListener('input', syncMulFromBin);
+
+    function clearMulPanel(){
+      mul_n_a.value=''; mul_n_b.value=''; mul_b_a.value=''; mul_b_b.value='';
+      document.getElementById('mul_n_result').innerHTML=''; document.getElementById('mul_b_result').innerHTML='';
+      document.getElementById('mul_n_steps').textContent=''; document.getElementById('mul_b_steps').textContent='';
+    }
+
+    function syncMulFromNat(){
+      const A = (mul_n_a.value==='')? null : Number(mul_n_a.value);
+      const B = (mul_n_b.value==='')? null : Number(mul_n_b.value);
+      if(A===null && B===null){ clearMulPanel(); return; }
+      const aBin = (A===null)? '' : Math.floor(A).toString(2);
+      const bBin = (B===null)? '' : Math.floor(B).toString(2);
+      mul_b_a.value = aBin; mul_b_b.value = bBin;
+      const aVal = A||0, bVal = B||0;
+      const prod = aVal * bVal;
+      document.getElementById('mul_n_result').innerHTML = `<strong>${aVal} × ${bVal} = ${prod}</strong> <button class="btn-ghost" onclick="copyToClipboard('${prod}')">Copiar</button><br>Binario: <strong>${prod.toString(2)}</strong>`;
+      const s = simulateBinaryMultiplication((aBin||'0'), (bBin||'0'));
+      document.getElementById('mul_n_steps').textContent = s.stepsText;
+      document.getElementById('mul_b_result').innerHTML = '';
+    }
+
+    function syncMulFromBin(){
+      const a = mul_b_a.value.trim(), b = mul_b_b.value.trim();
+      if(a==='' && b===''){ clearMulPanel(); return; }
+      if(!/^[01]*$/.test(a)||!/^[01]*$/.test(b)){ document.getElementById('mul_b_result').textContent='Binario inválido'; return; }
+      const A = (a===''?0:parseInt(a,2)), B = (b===''?0:parseInt(b,2));
+      mul_n_a.value = (a===''? '': A); mul_n_b.value = (b===''? '': B);
+      const prod = A * B;
+      document.getElementById('mul_b_result').innerHTML = `<strong>${a||'0'} × ${b||'0'} = ${prod.toString(2)}</strong> <button class="btn-ghost" onclick="copyToClipboard('${prod.toString(2)}')">Copiar</button><br>Decimal: <strong>${prod}</strong>`;
+      const s = simulateBinaryMultiplication((a||'0'), (b||'0'));
+      document.getElementById('mul_b_steps').textContent = s.stepsText;
+      document.getElementById('mul_n_result').innerHTML = '';
+    }
+
+    function simulateBinaryMultiplication(aStr, bStr){
+     
+      const a = aStr || '0', b = bStr || '0';
+      const partials = [];
+      for(let i = b.length - 1; i >= 0; i--){
+        const bit = b[i];
+        if(bit === '1'){
+          const shifted = a + '0'.repeat(b.length - 1 - i);
+          partials.push(shifted);
+        } else {
+          partials.push('0'.repeat(a.length) + '0'.repeat(b.length - 1 - i));
+        }
+      }
+    
+      const sumDec = partials.reduce((acc, p) => acc + (p.replace(/^0+/, '') === '' ? 0 : parseInt(p,2)), 0);
+      const steps = partials.map((p, idx) => `Parcial ${idx+1}: ${p} (${p.replace(/^0+/, '')===''?0:parseInt(p,2)})`).join('\\n') + `\\nSuma parciales = ${sumDec} (bin: ${sumDec.toString(2)})`;
+      return { result: sumDec.toString(2), stepsText: steps };
+    }
+
+    const div_n_a = document.getElementById('div_n_a'), div_n_b = document.getElementById('div_n_b');
+    const div_b_a = document.getElementById('div_b_a'), div_b_b = document.getElementById('div_b_b');
+    div_n_a.addEventListener('input', syncDivFromNat);
+    div_n_b.addEventListener('input', syncDivFromNat);
+    div_b_a.addEventListener('input', syncDivFromBin);
+    div_b_b.addEventListener('input', syncDivFromBin);
+
+    function clearDivPanel(){
+      div_n_a.value=''; div_n_b.value=''; div_b_a.value=''; div_b_b.value='';
+      document.getElementById('div_n_result').innerHTML=''; document.getElementById('div_b_result').innerHTML='';
+      document.getElementById('div_n_steps').textContent=''; document.getElementById('div_b_steps').textContent='';
+    }
+
+    function syncDivFromNat(){
+      const A = (div_n_a.value==='')? null : Number(div_n_a.value);
+      const B = (div_n_b.value==='')? null : Number(div_n_b.value);
+      if(A===null && B===null){ clearDivPanel(); return; }
+      const aBin = (A===null)? '' : Math.floor(A).toString(2);
+      const bBin = (B===null)? '' : Math.floor(B).toString(2);
+      div_b_a.value = aBin; div_b_b.value = bBin;
+      if(B === 0 || B === null){ document.getElementById('div_n_result').textContent = 'Divisor inválido (0)'; return; }
+      const q = Math.floor((A||0) / (B||1)); const r = (A||0) % (B||1);
+      document.getElementById('div_n_result').innerHTML = `<strong>${A} ÷ ${B} = ${q} (cociente) — resto: ${r}</strong><br>Binario cociente: <strong>${q.toString(2)}</strong> — resto: <strong>${r.toString(2)}</strong>`;
+      document.getElementById('div_n_steps').textContent = `Cociente = floor(${A}/${B}) = ${q}\\nResto = ${A} - ${q}*${B} = ${r}`;
+    }
+
+    function syncDivFromBin(){
+      const a = div_b_a.value.trim(), b = div_b_b.value.trim();
+      if(a==='' && b===''){ clearDivPanel(); return; }
+      if(!/^[01]*$/.test(a)||!/^[01]*$/.test(b)){ document.getElementById('div_b_result').textContent='Binario inválido'; return; }
+      const A = (a===''?0:parseInt(a,2)), B = (b===''?0:parseInt(b,2));
+      div_n_a.value = (a===''? '': A); div_n_b.value = (b===''? '': B);
+      if(B === 0){ document.getElementById('div_b_result').textContent='Divisor inválido (0)'; return; }
+      const q = Math.floor(A / B), r = A % B;
+      document.getElementById('div_b_result').innerHTML = `<strong>${a||'0'} ÷ ${b||'0'} = ${q.toString(2)} (cociente) — resto: ${r.toString(2)}</strong><br>Decimal: <strong>${q}</strong> — resto: <strong>${r}</strong>`;
+      document.getElementById('div_b_steps').textContent = `Procedimiento simplificado:\\nCociente = floor(${A}/${B}) = ${q}\\nResto = ${r}`;
+    }
+
+    let practiceAns = null;
+    function newPractice(){
+      const types = ['dec2bin','bin2dec','add','sub','mul','div'];
+      const t = types[Math.floor(Math.random()*types.length)];
+      const qEl = document.getElementById('practiceQuestion');
+      const aEl = document.getElementById('practiceAnswer');
+      const fb = document.getElementById('practiceFeedback');
+      aEl.value=''; fb.textContent='';
+      if(t==='dec2bin'){ const n = Math.floor(Math.random()*50); qEl.textContent = `Convierte a binario: ${n}`; practiceAns = n.toString(2); }
+      else if(t==='bin2dec'){ const n = Math.floor(Math.random()*50); const b = n.toString(2); qEl.textContent = `Convierte a decimal: ${b}`; practiceAns = String(n); }
+      else if(t==='add'){ const a = Math.floor(Math.random()*20); const b = Math.floor(Math.random()*20); qEl.textContent = `Suma: ${a} + ${b}`; practiceAns = String(a+b); }
+      else if(t==='sub'){ const a = Math.floor(Math.random()*30); const b = Math.floor(Math.random()*a); qEl.textContent = `Resta: ${a} - ${b}`; practiceAns = String(a-b); }
+      else if(t==='mul'){ const a = Math.floor(Math.random()*12); const b = Math.floor(Math.random()*12); qEl.textContent = `Multiplica: ${a} × ${b}`; practiceAns = String(a*b); }
+      else { const a = Math.floor(Math.random()*50)+1; const b = Math.floor(Math.random()*9)+1; qEl.textContent = `Divide: ${a} ÷ ${b} (cociente)`; practiceAns = String(Math.floor(a/b)); }
+    }
+    function checkPractice(){
+      const ans = document.getElementById('practiceAnswer').value.trim();
+      const fb = document.getElementById('practiceFeedback');
+      if(ans === ''){ fb.textContent = 'Escribe una respuesta.'; return; }
+      if(ans === practiceAns) fb.textContent = 'Correcto ✅';
+      else fb.textContent = `Incorrecto — respuesta: ${practiceAns}`;
+    }
+    newPractice();
+
+    gsap.from('.card', {opacity:0, y:8, stagger:0.05, duration:0.5});
+/* ==========================================================
+   ===============    DECIMAL → BINARIO    ====================
+   ========================================================== */
+
+function generateDecExercises() {
+    let cont = document.getElementById("decExercisesList");
+    cont.innerHTML = "";
+
+    for (let i = 1; i <= 10; i++) {
+        let n = Math.floor(Math.random() * 60) + 1;
+
+        cont.innerHTML += `
+        <div class="dec-item" data-value="${n}">
+            ${i}. Convierte a binario: <b>${n}</b> =
+            <input id="dec_ex_${i}">
+            <span id="dec_ok_${i}"></span>
+        </div>`;
+    }
+}
+
+function checkDecExercises() {
+
+    document.querySelectorAll("#decExercisesList .dec-item").forEach((item, i) => {
+
+        let n = parseInt(item.getAttribute("data-value"));
+        let correct = n.toString(2);
+        let user = document.querySelector(`#dec_ex_${i+1}`).value.trim();
+        let mark = document.querySelector(`#dec_ok_${i+1}`);
+
+        if (user === correct) {
+            mark.innerHTML = "✔";
+            mark.style.color = "lime";
+        } else {
+            mark.innerHTML = `✘ (${correct})`;
+            mark.style.color = "red";
+        }
+    });
+
+    alert("¡Terminado! Toma captura y envíalo al profesor.");
+}
+
+
+/* ==========================================================
+   ===============    BINARIO → DECIMAL    ====================
+   ========================================================== */
+
+function generateBinExercises() {
+    let cont = document.getElementById("binExercisesList");
+    cont.innerHTML = "";
+
+    for (let i = 1; i <= 10; i++) {
+        let dec = Math.floor(Math.random() * 60) + 1;
+        let bin = dec.toString(2);
+
+        cont.innerHTML += `
+        <div class="bin-item" data-value="${bin}">
+            ${i}. Convierte a decimal: <b>${bin}</b> =
+            <input id="bin_ex_${i}">
+            <span id="bin_ok_${i}"></span>
+        </div>`;
+    }
+}
+
+function checkBinExercises() {
+
+    document.querySelectorAll("#binExercisesList .bin-item").forEach((item, i) => {
+
+        let bin = item.getAttribute("data-value");
+        let correct = parseInt(bin, 2);
+        let user = document.querySelector(`#bin_ex_${i+1}`).value.trim();
+        let mark = document.querySelector(`#bin_ok_${i+1}`);
+
+        if (user == correct) {
+            mark.innerHTML = "✔";
+            mark.style.color = "lime";
+        } else {
+            mark.innerHTML = `✘ (${correct})`;
+            mark.style.color = "red";
+        }
+    });
+
+    alert("¡Terminado! Toma captura y envíalo al profesor.");
+}
+
+
+/* ==========================================================
+   ==========    OPERACIONES (DECIMAL & BINARIO)    ==========
+   ========================================================== */
+
+function generateDecimalOps(listId, operator) {
+    let cont = document.getElementById(listId);
+    cont.innerHTML = "";
+
+    for (let i = 1; i <= 5; i++) {
+        let a = Math.floor(Math.random() * 40) + 1;
+        let b = Math.floor(Math.random() * 40) + 1;
+
+        cont.innerHTML += `
+        <div class="op-dec-item" data-a="${a}" data-b="${b}">
+            ${i}. <b>${a}</b> ${operator} <b>${b}</b> =
+            <input id="${listId}_dec_${i}">
+            <span id="${listId}_dec_ok_${i}"></span>
+        </div>`;
+    }
+}
+
+function generateBinaryOps(listId, operator) {
+    let cont = document.getElementById(listId + "_bin");
+    cont.innerHTML = "";
+
+    for (let i = 1; i <= 5; i++) {
+
+        let a = Math.floor(Math.random() * 40) + 1;
+        let b = Math.floor(Math.random() * 40) + 1;
+
+        let binA = a.toString(2);
+        let binB = b.toString(2);
+
+        cont.innerHTML += `
+        <div class="op-bin-item" data-a="${binA}" data-b="${binB}">
+            ${i}. <b>${binA}</b> ${operator} <b>${binB}</b> =
+            <input id="${listId}_bin_${i}">
+            <span id="${listId}_bin_ok_${i}"></span>
+        </div>`;
+    }
+}
+
+
+/* ==========================================================
+   ===============       VALIDADORES        ==================
+   ========================================================== */
+
+function calc(a, b, op) {
+    if (op === "+") return a + b;
+    if (op === "-") return a - b;
+    if (op === "×") return a * b;
+    if (op === "÷") return Math.floor(a / b);
+}
+
+/* —— DECIMAL → BINARIO —— */
+function checkDecimalOps(listId, operator) {
+
+    document.querySelectorAll(`#${listId} .op-dec-item`).forEach((item, i) => {
+
+        let a = parseInt(item.getAttribute("data-a"));
+        let b = parseInt(item.getAttribute("data-b"));
+
+        let correct = calc(a, b, operator).toString(2);
+        let user = document.querySelector(`#${listId}_dec_${i+1}`).value.trim();
+        let mark = document.querySelector(`#${listId}_dec_ok_${i+1}`);
+
+        if (user === correct) {
+            mark.innerHTML = "✔";
+            mark.style.color = "lime";
+        } else {
+            mark.innerHTML = `✘ (${correct})`;
+            mark.style.color = "red";
+        }
+    });
+
+    alert("¡Terminado! Toma captura y envíalo al profesor.");
+}
+
+
+/* —— BINARIO → DECIMAL —— */
+function checkBinaryOps(listId, operator) {
+
+    document.querySelectorAll(`#${listId}_bin .op-bin-item`).forEach((item, i) => {
+
+        let a = parseInt(item.getAttribute("data-a"), 2);
+        let b = parseInt(item.getAttribute("data-b"), 2);
+
+        let correct = calc(a, b, operator).toString();
+        let user = document.querySelector(`#${listId}_bin_${i+1}`).value.trim();
+        let mark = document.querySelector(`#${listId}_bin_ok_${i+1}`);
+
+        if (user === correct) {
+            mark.innerHTML = "✔";
+            mark.style.color = "lime";
+        } else {
+            mark.innerHTML = `✘ (${correct})`;
+            mark.style.color = "red";
+        }
+    });
+
+    alert("¡Terminado! Toma captura y envíalo al profesor.");
+}
+
+
+/* ==========================================================
+   ===========  BOTONES PRINCIPALES POR OPERACIÓN  ===========
+   ========================================================== */
+
+function generateAddExercises() {
+    generateDecimalOps("addExercisesList", "+");
+    generateBinaryOps("addExercisesList", "+");
+}
+
+function generateSubExercises() {
+    generateDecimalOps("subExercisesList", "-");
+    generateBinaryOps("subExercisesList", "-");
+}
+
+function generateMulExercises() {
+    generateDecimalOps("mulExercisesList", "×");
+    generateBinaryOps("mulExercisesList", "×");
+}
+
+function generateDivExercises() {
+    generateDecimalOps("divExercisesList", "÷");
+    generateBinaryOps("divExercisesList", "÷");
+}
+
+function checkAddExercises() {
+    checkDecimalOps("addExercisesList", "+");
+    checkBinaryOps("addExercisesList", "+");
+}
+
+function checkSubExercises() {
+    checkDecimalOps("subExercisesList", "-");
+    checkBinaryOps("subExercisesList", "-");
+}
+
+function checkMulExercises() {
+    checkDecimalOps("mulExercisesList", "×");
+    checkBinaryOps("mulExercisesList", "×");
+}
+
+function checkDivExercises() {
+    checkDecimalOps("divExercisesList", "÷");
+    checkBinaryOps("divExercisesList", "÷");
+}
+
+
+/* ==========================================================
+   ===============     AUTO GENERAR TODO       ===============
+   ========================================================== */
+
+generateDecExercises();
+generateBinExercises();
+generateAddExercises();
+generateSubExercises();
+generateMulExercises();
+generateDivExercises();
+
+  </script>
+</body>
+</html>
